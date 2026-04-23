@@ -533,6 +533,11 @@ Este repositorio forma parte de una arquitectura de microservicios en evolución
 
 Este flujo permite trabajar con ramas, enviar cambios y versionar el proyecto de forma ordenada.
 
+Importante:
+
+- este repositorio (`producto`) puede avanzar y versionarse en momentos distintos a `infra` y `catalogo`
+- el tag sugerido de este README aplica solo al avance funcional de `producto`
+
 ---
 
 ## 🔹 1. Actualizar repositorio
@@ -579,8 +584,8 @@ git push origin --delete tarea/avance
 ## 🔹 5. Crear tag (versión estable)
 
 ```bash
-git tag -a vs05-feign-r1 -m "Producto integrado con Feign para consultar categorias desde catalogo y documentacion actualizada"
-git push origin vs05-feign-r1
+git tag -a vs05-feign -m "Producto integrado con Feign para consultar categorias desde catalogo y documentacion actualizada"
+git push origin vs05-feign
 ```
 
 ---
@@ -588,8 +593,8 @@ git push origin vs05-feign-r1
 ## 🔹 6. Eliminar tag (si es necesario)
 
 ```bash
-git tag -d vs05-feign-r1
-git push origin --delete vs05-feign-r1
+git tag -d vs05-feign
+git push origin --delete vs05-feign
 ```
 
 ---
