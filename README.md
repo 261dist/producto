@@ -161,9 +161,10 @@ Ejemplo de respuesta:
 
 ```json
 {
-  "app": "producto",
-  "port": "9092",
-  "host": "nombre-del-host"
+  "servicio": "producto",
+  "instancia": "9092",
+  "host": "nombre-del-host",
+  "traceId": "uuid-o-correlacion-actual"
 }
 ```
 
@@ -407,7 +408,28 @@ Comportamiento esperado:
 - si `catalogo` esta caido, `detalle/{id}` sigue respondiendo con `categoria: null`
 - despues de varios fallos, el circuito se abre temporalmente para evitar llamadas repetidas al servicio remoto
 
-Prueba rapida:
+### Observabilidad basica manual
+
+`producto` expone capacidades basicas de observabilidad para operacion e integracion:
+
+- `GET /actuator/health`
+- `GET /actuator/metrics`
+- `GET /actuator/circuitbreakers`
+- `GET /actuator/circuitbreakerevents`
+- `GET /api/v1/producto/instancia`
+- logs con `traceId` en consola y archivo local
+
+Ubicaciones de log en desarrollo:
+
+- `services/producto/logs/producto.log`
+- `infra/gateway/logs/gateway.log`
+- `services/catalogo/logs/catalogo.log`
+
+La guia didactica paso a paso de esta fase no se repite en este `README`. Se mantiene en:
+
+- [SESION-06.P2-OBSERVABILIDAD.md](C:/ms1/ProyectosMS2026/infra/SESION-06.P2-OBSERVABILIDAD.md)
+
+Verificacion operativa rapida:
 
 1. Levantar `infra`, `catalogo` y `producto`.
 2. Consultar `GET /api/v1/productos/detalle/{id}`.
@@ -424,10 +446,10 @@ Prueba rapida:
 - [x] API Gateway
 - [x] Enrutamiento `lb://producto`
 - [x] Feign
-- [x] Circuit Breaker
+- [x] Circuit Breaker + Observabilidad basica manual
+- [ ] Observabilidad con herramientas
 - [ ] Seguridad
 - [ ] Gestion del trafico (filtros, politicas y control de peticiones)
-- [ ] Observabilidad y trazabilidad
 - [ ] Integracion con frontend
 
 ---
@@ -436,9 +458,11 @@ Prueba rapida:
 
 Continuar con atributos de calidad sobre la base actual:
 
+- centralizar metricas con Prometheus
+- centralizar logs con Loki
+- visualizar observabilidad con Grafana
 - integrar seguridad con autenticacion y autorizacion
 - aplicar gestion del trafico en Gateway
-- fortalecer observabilidad y trazabilidad entre servicios
 - habilitar integracion con frontend
 
 ---
@@ -449,7 +473,7 @@ Este proyecto no incluye aun:
 
 - Seguridad
 - Gestion del trafico en Gateway
-- Observabilidad y trazabilidad
+- Observabilidad y trazabilidad con herramientas
 - Integracion con frontend
 
 ---
@@ -494,15 +518,15 @@ git push origin --delete tarea/avance
 ### Crear tag
 
 ```bash
-git tag -a vs06-circuitbreaker -m "Producto integrado con Circuit Breaker sobre la consulta a catalogo y documentacion actualizada"
-git push origin vs06-circuitbreaker
+git tag -a vs06-obs-r2 -m "Producto con Circuit Breaker y observabilidad basica manual documentada"
+git push origin vs06-obs-r2
 ```
 
 ### Eliminar tag
 
 ```bash
-git tag -d vs06-circuitbreaker
-git push origin --delete vs06-circuitbreaker
+git tag -d vs06-obs-r2
+git push origin --delete vs06-obs-r2
 ```
 
 ---
