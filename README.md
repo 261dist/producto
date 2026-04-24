@@ -1,41 +1,37 @@
-# 📦 Microservicio Producto
+# Microservicio Producto
 
-Este proyecto implementa el **Microservicio Producto**, responsable de gestionar productos dentro de una arquitectura de microservicios en evolución.
+Este proyecto implementa el microservicio `producto`, responsable de gestionar productos dentro de una arquitectura de microservicios basada en Spring Boot y Spring Cloud.
 
 ---
 
-## 🧱 Estado del proyecto
+## Estado del proyecto
 
 Actualmente incluye:
 
 - API REST funcional para productos
 - Persistencia con MySQL
-- Configuración por perfiles (`dev`, `prod`)
+- Configuracion por perfiles (`dev`, `prod`)
 - Migraciones versionadas con Flyway en `prod`
-- Contenerización con Docker
-- Documentación OpenAPI/Swagger en `dev`
-- Integración operativa con Config Server
-- Integración operativa con Registry Server (Eureka)
-- Integración operativa con API Gateway
-- Enrutamiento dinámico con `lb://producto`
-- Comunicación con `catalogo` mediante OpenFeign
+- Contenerizacion con Docker
+- Documentacion OpenAPI/Swagger en `dev`
+- Integracion operativa con Config Server
+- Integracion operativa con Registry Server (Eureka)
+- Integracion operativa con API Gateway
+- Enrutamiento dinamico con `lb://producto`
+- Comunicacion con `catalogo` mediante OpenFeign
+- Resiliencia con Circuit Breaker sobre la consulta a `catalogo`
 
 ---
 
-## 🏗️ Arquitectura (visión)
+## Arquitectura
 
 ```text
-Client → Gateway → Microservicios → Eureka → Config Server
+Client -> Gateway -> Microservicios -> Eureka -> Config Server
 ```
 
-Este repositorio implementa únicamente el microservicio **Producto**.
+Este repositorio implementa unicamente el microservicio `producto`.
 
-Ubicación recomendada para clases/equipos:
-
-- Cada microservicio (`catalogo`, `producto`, `[otro-ms]`) vive en su propio repositorio Git.
-- Clonar cada repositorio de microservicio dentro de la carpeta `services` para trabajo integrado local.
-- Mantener la infraestructura en un único repositorio `infra` (Config Server, Registry, Gateway, etc.).
-- Estructura sugerida:
+Estructura recomendada del entorno integrado:
 
 ```text
 ProyectosMS2026/
@@ -46,12 +42,11 @@ ProyectosMS2026/
   services/
     catalogo/
     producto/
-    [otro-ms]/
 ```
 
 ---
 
-## ⚙️ Stack tecnológico base 2026
+## Stack tecnologico
 
 - Java 17
 - Spring Boot 3.5.12
@@ -62,7 +57,7 @@ ProyectosMS2026/
 - Flyway
 - SpringDoc OpenAPI
 
-Antes de ejecutar el proyecto, asegúrate de tener instalado:
+Comandos utiles:
 
 ```bash
 java -version
@@ -75,17 +70,20 @@ docker compose version
 
 - Spring Web
 - Spring Data JPA
-- Validation
+- Spring Validation
 - Lombok
 - MySQL Driver
 - Flyway
 - Spring Boot Actuator
 - Spring Boot DevTools
 - SpringDoc OpenAPI WebMVC UI
+- Eureka Client
+- OpenFeign
+- Spring Cloud Circuit Breaker Resilience4j
 
 ---
 
-## 📌 Dominio gestionado
+## Dominio gestionado
 
 La entidad principal es `Producto` y actualmente contiene:
 
@@ -100,7 +98,7 @@ Tabla actual:
 productos
 ```
 
-Migración base:
+Migracion base:
 
 ```text
 src/main/resources/db/migration/V1__create_productos_table.sql
@@ -108,27 +106,27 @@ src/main/resources/db/migration/V1__create_productos_table.sql
 
 ---
 
-## 🔌 Puertos utilizados
+## Puertos utilizados
 
-| Servicio | Puerto expuesto |
-|----------|------------------|
-| Aplicación (dev) | 9091 |
-| Aplicación (prod) | 9092 |
-| MySQL (dev) | 3391 |
-| MySQL (prod) | 3392 |
+| Servicio | Puerto |
+|---|---:|
+| Aplicacion dev | 9091 |
+| Aplicacion prod | 9092 |
+| MySQL dev | 3391 |
+| MySQL prod | 3392 |
 
 ---
 
-## 🔄 Diferencia entre DEV y PROD
+## Diferencia entre DEV y PROD
 
-| Modo | Ejecución | Base de datos | Puerto app | Swagger | Flyway |
-|------|-----------|---------------|------------|---------|--------|
+| Modo | Ejecucion | Base de datos | Puerto app | Swagger | Flyway |
+|---|---|---|---:|---|---|
 | DEV | Maven | MySQL local o Docker | 9091 | habilitado | deshabilitado |
 | PROD | Docker Compose | Docker | 9092 | deshabilitado | habilitado |
 
 ---
 
-## 🧪 Endpoints principales
+## Endpoints principales
 
 Base path:
 
@@ -145,7 +143,7 @@ Operaciones disponibles:
 - `PUT /api/v1/productos/{id}`
 - `DELETE /api/v1/productos/{id}`
 
-Ejemplo de payload de creación:
+Ejemplo de payload:
 
 ```json
 {
@@ -159,11 +157,7 @@ Endpoint auxiliar para pruebas de gateway y balanceo:
 
 - `GET /api/v1/producto/instancia`
 
-```text
-/api/v1/producto/instancia
-```
-
-Respuesta esperada:
+Ejemplo de respuesta:
 
 ```json
 {
@@ -173,11 +167,11 @@ Respuesta esperada:
 }
 ```
 
-Endpoint de detalle con integración Feign:
+Endpoint enriquecido con categoria:
 
 - `GET /api/v1/productos/detalle/{id}`
 
-Ejemplo de respuesta:
+Ejemplo de respuesta cuando `catalogo` responde:
 
 ```json
 {
@@ -197,41 +191,31 @@ Ejemplo de respuesta:
 
 ## Base de datos y migraciones
 
-Convención actual:
-
 - Los cambios de esquema deben quedar en SQL versionado.
-- Flyway ejecuta automáticamente scripts en `src/main/resources/db/migration` cuando arranca `prod`.
-- Ejemplo actual: `V1__create_productos_table.sql`.
-- En `prod`, Hibernate no crea tablas; solo valida el esquema existente.
-- En `dev`, Hibernate usa `ddl-auto: update` y Flyway está deshabilitado.
+- Flyway ejecuta scripts en `src/main/resources/db/migration` cuando arranca `prod`.
+- En `prod`, Hibernate no crea tablas; valida el esquema existente.
+- En `dev`, Hibernate usa `ddl-auto: update` y Flyway esta deshabilitado.
 
-Flujo recomendado del equipo:
+Flujo recomendado:
 
-1. Diseñar o ajustar la tabla en SQL.
-2. Probar el cambio en `dev`.
-3. Crear una nueva versión SQL si corresponde (`V2`, `V3`, etc.).
-4. Aplicar el cambio en `prod`.
-5. Arrancar la app en `prod` y validar.
-
-No modificar scripts ya ejecutados; crear siempre una nueva versión.
+1. Ajustar el esquema en SQL.
+2. Probar en `dev`.
+3. Crear nueva migracion (`V2`, `V3`, etc.).
+4. Aplicar en `prod`.
+5. Arrancar y validar.
 
 ---
 
-# 🚀 Ejecución en modo desarrollo (dev)
+## Ejecucion en desarrollo
 
-## 🔹 1. Clonar repositorio
-
-Ejemplo:
+### 1. Clonar repositorio
 
 ```bash
 git clone https://github.com/261dist/producto.git
-
 cd producto
 ```
 
----
-
-## 🔹 2. Levantar base de datos dev
+### 2. Levantar base de datos dev
 
 ```bash
 docker compose -f docker-compose-dev.yml up -d
@@ -239,11 +223,7 @@ docker compose -f docker-compose-dev.yml up -d
 
 Esto levanta MySQL dev en el puerto `3391` con la base `db_producto`.
 
-Si no usas Docker, también puedes apuntar a un MySQL local siempre que coincida con la configuración externa definida en `infra/config-repo/producto-dev.yml`.
-
----
-
-## 🔹 3. Ejecutar aplicación
+### 3. Ejecutar aplicacion
 
 ```bash
 mvn spring-boot:run
@@ -255,45 +235,21 @@ Perfil activo por defecto:
 dev
 ```
 
----
-
-## 🌐 Acceso DEV
-
-API Productos:
+### Accesos DEV
 
 ```text
 http://localhost:9091/api/v1/productos
-```
-
-Swagger:
-
-```text
 http://localhost:9091/swagger-ui/index.html
-```
-
-Health:
-
-```text
 http://localhost:9091/actuator/health
-```
-
-Instancia:
-
-```text
 http://localhost:9091/api/v1/producto/instancia
-```
-
-Acceso vía Gateway DEV:
-
-```text
 http://localhost:7091/api/v1/producto/instancia
 ```
 
 ---
 
-# 🐳 Ejecución en modo producción (prod)
+## Ejecucion en produccion
 
-## 🔹 1. Crear archivo `.env`
+### 1. Crear archivo `.env`
 
 ```env
 PRODUCTO_MYSQL_ROOT_PASSWORD=root
@@ -309,9 +265,7 @@ PRODUCTO_DB_USERNAME=root
 PRODUCTO_DB_PASSWORD=root
 ```
 
----
-
-## 🔹 2. Levantar servicios
+### 2. Levantar servicios
 
 ```bash
 docker compose -f docker-compose.yml up -d
@@ -319,34 +273,15 @@ docker compose -f docker-compose.yml up -d
 
 Esto levanta:
 
-- MySQL prod en el puerto `3392`
-- La aplicación `producto` en el puerto `9092`
+- MySQL prod en `3392`
+- la aplicacion `producto` en `9092`
 
----
-
-## 🌐 Acceso PROD
-
-API Productos:
+### Accesos PROD
 
 ```text
 http://localhost:9092/api/v1/productos
-```
-
-Health:
-
-```text
 http://localhost:9092/actuator/health
-```
-
-Instancia:
-
-```text
 http://localhost:9092/api/v1/producto/instancia
-```
-
-Acceso vía Gateway PROD:
-
-```text
 http://localhost:7092/api/v1/producto/instancia
 ```
 
@@ -358,11 +293,9 @@ deshabilitado en prod
 
 ---
 
-# 📈 Escalado de la aplicación (múltiples instancias)
+## Escalado de la aplicacion
 
-## 🔹 Opción rápida. No detener el entorno previo
-
-Busca el contenedor de la aplicación con `docker ps -a`:
+Ejemplo rapido sin detener el entorno previo:
 
 ```bash
 docker create --name producto22 --network ms-net --env-file .env -p 9099:9092 producto-prod-producto
@@ -370,27 +303,19 @@ docker network connect producto-int producto22
 docker start producto22
 ```
 
-## 🔹 Verificar
+Verificacion:
 
 ```bash
 docker ps
 ```
 
----
-
-## 🔹 Probar
-
-- http://localhost:9092/api/v1/productos
-
-Si quieres validar balanceo por Gateway, repite varias veces:
+Prueba por gateway:
 
 ```text
 http://localhost:7092/api/v1/producto/instancia
 ```
 
----
-
-## 🔹 Finalizar
+Limpieza:
 
 ```bash
 docker stop producto22
@@ -398,7 +323,7 @@ docker rm producto22
 docker rmi producto-prod-producto
 ```
 
-O limpiar el entorno completo:
+O limpiar el entorno:
 
 ```bash
 docker rm -f producto22 producto33
@@ -407,64 +332,43 @@ docker compose -f docker-compose.yml down
 
 ---
 
-## 🔹 Ejecución sin `.env` (opcional)
+## Integracion actual
 
-### PowerShell
-
-```powershell
-docker create --name producto33 --network ms-net -p 9098:9092 `
-  -e SPRING_PROFILES_ACTIVE=prod `
-  -e CONFIG_SERVER_URL=http://config-server:7071 `
-  -e PRODUCTO_DB_HOST=mysql-producto `
-  -e PRODUCTO_DB_PORT=3306 `
-  -e PRODUCTO_DB_NAME=db_producto `
-  -e PRODUCTO_DB_USERNAME=root `
-  -e PRODUCTO_DB_PASSWORD=root `
-  producto-prod-producto
-
-docker network connect producto-int producto33
-docker start producto33
-```
-
----
-
-# 🔗 Integración actual
-
-## Config Server dev
+### Config Server dev
 
 ```properties
 SPRING_CONFIG_IMPORT=optional:configserver:http://localhost:7071
 ```
 
-## Eureka dev
+### Eureka dev
 
 ```properties
 EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://localhost:7081/eureka
 ```
 
-## Gateway
+### Gateway
 
 ```yaml
 uri: lb://producto
 ```
 
-Ruta de verificación de instancia por gateway:
+Rutas de verificacion:
 
 ```text
 http://localhost:7091/api/v1/producto/instancia
 http://localhost:7092/api/v1/producto/instancia
 ```
 
-## Feign
+### Feign
 
-La comunicación entre microservicios ya está operativa desde `producto` hacia `catalogo`:
+La comunicacion entre microservicios esta operativa desde `producto` hacia `catalogo`:
 
 - `producto` habilita clientes Feign con `@EnableFeignClients`
 - `CatalogoClient` consume `GET /api/v1/categorias/{id}`
-- `findDetalleById` arma una respuesta enriquecida con los datos de categoría
+- `findDetalleById` arma una respuesta enriquecida con los datos de categoria
 - el cliente Feign resuelve el servicio por nombre usando Eureka: `@FeignClient(name = "catalogo")`
 
-Rutas funcionales para probar la integración:
+Rutas de prueba:
 
 ```text
 http://localhost:9091/api/v1/productos/detalle/{id}
@@ -473,16 +377,54 @@ http://localhost:7091/api/v1/productos/detalle/{id}
 http://localhost:7092/api/v1/productos/detalle/{id}
 ```
 
+### Circuit Breaker
+
+La operacion `GET /api/v1/productos/detalle/{id}` esta protegida con Resilience4j.
+
+- `ProductoServiceImpl.findDetalleById(...)` usa `@CircuitBreaker(name = "catalogo", fallbackMethod = "fallbackCategoria")`
+- el circuito protege la llamada Feign hacia `catalogo`
+- si `catalogo` falla o no esta disponible, se activa `fallbackCategoria(...)`
+- el fallback devuelve el producto y deja `categoria` en `null`
+
+Configuracion actual en `infra/config-repo/producto-dev.yml`:
+
+```yaml
+resilience4j:
+  circuitbreaker:
+    instances:
+      catalogo:
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+```
+
+Comportamiento esperado:
+
+- si `catalogo` responde bien, `detalle/{id}` retorna categoria
+- si `catalogo` esta caido, `detalle/{id}` sigue respondiendo con `categoria: null`
+- despues de varios fallos, el circuito se abre temporalmente para evitar llamadas repetidas al servicio remoto
+
+Prueba rapida:
+
+1. Levantar `infra`, `catalogo` y `producto`.
+2. Consultar `GET /api/v1/productos/detalle/{id}`.
+3. Detener `catalogo`.
+4. Repetir la consulta varias veces.
+5. Verificar respuesta exitosa del producto con `categoria: null` y logs de fallback.
+
 ---
 
-# Estado de avance
+## Estado de avance
 
 - [x] Config Server
 - [x] Registry Server (Eureka)
 - [x] API Gateway
 - [x] Enrutamiento `lb://producto`
 - [x] Feign
-- [ ] Circuit Breaker
+- [x] Circuit Breaker
 - [ ] Seguridad
 - [ ] Gestion del trafico (filtros, politicas y control de peticiones)
 - [ ] Observabilidad y trazabilidad
@@ -490,11 +432,10 @@ http://localhost:7092/api/v1/productos/detalle/{id}
 
 ---
 
-# Siguiente paso
+## Siguiente paso
 
 Continuar con atributos de calidad sobre la base actual:
 
-- agregar resiliencia con Circuit Breaker
 - integrar seguridad con autenticacion y autorizacion
 - aplicar gestion del trafico en Gateway
 - fortalecer observabilidad y trazabilidad entre servicios
@@ -502,11 +443,10 @@ Continuar con atributos de calidad sobre la base actual:
 
 ---
 
-# ⚠️ Alcance actual
+## Alcance actual
 
-Este proyecto no incluye aún:
+Este proyecto no incluye aun:
 
-- Circuit Breaker
 - Seguridad
 - Gestion del trafico en Gateway
 - Observabilidad y trazabilidad
@@ -514,52 +454,27 @@ Este proyecto no incluye aún:
 
 ---
 
-# 🧠 Concepto clave
-
-Este proyecto es un microservicio que:
-
-- es independiente
-- puede escalar
-- expone su propia API REST
-- se integrará progresivamente al ecosistema completo
-
----
-
-# 📌 Nota final
-
-Este repositorio forma parte de una arquitectura de microservicios en evolución.
-
-# 🔧 Anexo PR (flujo de trabajo con Git)
-
-Este flujo permite trabajar con ramas, enviar cambios y versionar el proyecto de forma ordenada.
+## Flujo Git
 
 Importante:
 
 - este repositorio (`producto`) puede avanzar y versionarse en momentos distintos a `infra` y `catalogo`
 - el tag sugerido de este README aplica solo al avance funcional de `producto`
 
----
-
-## 🔹 1. Actualizar repositorio
+### Actualizar repositorio
 
 ```bash
 git branch
 git pull origin main
 ```
 
----
-
-## 🔹 2. Crear rama de trabajo
+### Crear rama de trabajo
 
 ```bash
 git checkout -b tarea/avance
 ```
 
-Atención: no trabajes directamente sobre `main`.
-
----
-
-## 🔹 3. Realizar cambios
+### Registrar cambios
 
 ```bash
 git add .
@@ -567,40 +482,31 @@ git commit -m "feat: avance"
 git push -u origin tarea/avance
 ```
 
----
-
-## 🔹 4. Volver a `main` y limpiar rama
+### Volver a `main` y limpiar rama
 
 ```bash
 git checkout main
 git pull origin main
-
 git branch -d tarea/avance
 git push origin --delete tarea/avance
 ```
 
----
-
-## 🔹 5. Crear tag (versión estable)
+### Crear tag
 
 ```bash
-git tag -a vs05-feign -m "Producto integrado con Feign para consultar categorias desde catalogo y documentacion actualizada"
-git push origin vs05-feign
+git tag -a vs06-circuitbreaker -m "Producto integrado con Circuit Breaker sobre la consulta a catalogo y documentacion actualizada"
+git push origin vs06-circuitbreaker
+```
+
+### Eliminar tag
+
+```bash
+git tag -d vs06-circuitbreaker
+git push origin --delete vs06-circuitbreaker
 ```
 
 ---
 
-## 🔹 6. Eliminar tag (si es necesario)
-
-```bash
-git tag -d vs05-feign
-git push origin --delete vs05-feign
-```
-
----
-
-## 📚 Documentación adicional
-
-Ver documentación operativa en:
+## Documentacion adicional
 
 https://upeuoficial.github.io/carrera-sistemas-docs-operativos/
