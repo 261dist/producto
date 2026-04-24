@@ -91,9 +91,10 @@ public class ProductoServiceImpl implements ProductoService {
     @Transactional(readOnly = true)
     @CircuitBreaker(name = "catalogo", fallbackMethod = "fallbackCategoria")
     public ProductoResponse findDetalleById(Integer id) {
-        log.info("Buscando detalle de producto con ID: {}", id);
+        log.info("[PRODUCTO] Buscando detalle de producto con ID: {}", id);
 
         Producto producto = getProductoById(id);
+        log.info("[PRODUCTO] Consultando categoriaId={} en catalogo", producto.getIdCategoria());
 
         CategoriaDto categoria = catalogoClient.findCategoriaById(
                 producto.getIdCategoria().longValue());
@@ -108,7 +109,7 @@ public class ProductoServiceImpl implements ProductoService {
     }
 
     public ProductoResponse fallbackCategoria(Integer id, Throwable ex) {
-        log.warn("Fallback activado para producto ID {}. Motivo: {}", id, ex.getMessage());
+        log.warn("[PRODUCTO] Fallback activado para producto ID {}. Motivo: {}", id, ex.getMessage());
 
         Producto producto = getProductoById(id);
 
