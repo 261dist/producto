@@ -7,6 +7,8 @@ import com.upeu.producto.exception.ResourceNotFoundException;
 import com.upeu.producto.mapper.ProductoMapper;
 import com.upeu.producto.repository.ProductoRepository;
 import com.upeu.producto.service.ProductoService;
+
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -87,19 +89,14 @@ public class ProductoServiceImpl implements ProductoService {
 
     @Override
     @Transactional(readOnly = true)
+    @CircuitBreaker(name = "catalogo", fallbackMethod = "fallbackCategoria")
     public ProductoResponse findDetalleById(Integer id) {
         log.info("Buscando detalle de producto con ID: {}", id);
 
         Producto producto = getProductoById(id);
 
-        CategoriaDto categoria = null;
-
-        try {
-            categoria = catalogoClient.findCategoriaById(
-                    producto.getIdCategoria().longValue());
-        } catch (Exception e) {
-            log.warn("No se pudo obtener la categoría desde catalogo. idCategoria={}", producto.getIdCategoria(), e);
-        }
+        CategoriaDto categoria = catalogoClient.findCategoriaById(
+                producto.getIdCategoria().longValue());
 
         return ProductoResponse.builder()
                 .id(producto.getId())
@@ -109,26 +106,19 @@ public class ProductoServiceImpl implements ProductoService {
                 .categoria(categoria)
                 .build();
     }
-    /*
-     * @Override
-     * 
-     * @Transactional(readOnly = true)
-     * public ProductoResponse findDetalleById(Integer id) {
-     * log.info("Buscando detalle de producto con ID: {}", id);
-     * 
-     * Producto producto = getProductoById(id);
-     * 
-     * CategoriaDto categoria = catalogoClient.findCategoriaById(
-     * producto.getIdCategoria().longValue());
-     * 
-     * return ProductoResponse.builder()
-     * .id(producto.getId())
-     * .nombre(producto.getNombre())
-     * .descripcion(producto.getDescripcion())
-     * .idCategoria(producto.getIdCategoria())
-     * .categoria(categoria)
-     * .build();
-     * 
-     * }
-     */
+
+    public ProductoResponse fallbackCategoria(Integer id, Throwable ex) {
+        log.warn("Fallback activado para producto ID {}. Motivo: {}", id, ex.getMessage());
+
+        Producto producto = getProductoById(id);
+
+        return ProductoResponse.builder()
+                .id(producto.getId())
+                .nombre(producto.getNombre())
+                .descripcion(producto.getDescripcion())
+                .idCategoria(producto.getIdCategoria())
+                .categoria(null)
+                .build();
+    }
+
 }
