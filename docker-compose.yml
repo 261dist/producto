@@ -36,6 +36,8 @@ services:
       PRODUCTO_DB_PASSWORD: ${PRODUCTO_DB_PASSWORD}
     ports:
       - "9092:9092"
+    volumes:
+      - ./logs:/app/logs
     networks:
       - producto-int
       - ms-net
