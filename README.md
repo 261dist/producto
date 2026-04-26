@@ -126,6 +126,22 @@ src/main/resources/db/migration/V1__create_productos_table.sql
 
 ---
 
+## Ubicacion en la secuencia 2026-2
+
+`producto` es el modulo que concentra con mayor fuerza la transicion entre la base distribuida y la robustez del sistema:
+
+- `S1-S4` como microservicio registrable y enrutable
+- `S6` como consumidor de `catalogo` via Feign y como punto de aplicacion de Circuit Breaker
+- `S7` como fuente principal para observar trafico, fallos, fallback y trazabilidad end-to-end
+
+Por eso `producto` suele ser el mejor punto de demostracion para:
+
+- interaccion entre servicios
+- resiliencia
+- observabilidad de errores y fallback
+
+---
+
 ## Endpoints principales
 
 Base path:
@@ -414,6 +430,7 @@ Comportamiento esperado:
 
 - `GET /actuator/health`
 - `GET /actuator/metrics`
+- `GET /actuator/prometheus`
 - `GET /actuator/circuitbreakers`
 - `GET /actuator/circuitbreakerevents`
 - `GET /api/v1/producto/instancia`
@@ -428,6 +445,14 @@ Ubicaciones de log en desarrollo:
 La guia didactica paso a paso de esta fase no se repite en este `README`. Se mantiene en:
 
 - [SESION-06.P2-OBSERVABILIDAD.md](C:/ms1/ProyectosMS2026/infra/SESION-06.P2-OBSERVABILIDAD.md)
+- [SESION-07-OBSERVABILIDAD-CON-HERRAMIENTAS.md](C:/ms1/ProyectosMS2026/observability/SESION-07-OBSERVABILIDAD-CON-HERRAMIENTAS.md)
+
+En modo `dev` y `prod`, `producto` queda listo para integrarse con observabilidad externa:
+
+- Prometheus consume metricas desde `/actuator/prometheus`
+- Promtail recoge `services/producto/logs/*.log`
+- Loki centraliza los logs
+- Grafana consulta metricas y logs desde una sola interfaz
 
 Verificacion operativa rapida:
 
@@ -447,7 +472,7 @@ Verificacion operativa rapida:
 - [x] Enrutamiento `lb://producto`
 - [x] Feign
 - [x] Circuit Breaker + Observabilidad basica manual
-- [ ] Observabilidad con herramientas
+- [x] Observabilidad con herramientas
 - [ ] Seguridad
 - [ ] Gestion del trafico (filtros, politicas y control de peticiones)
 - [ ] Integracion con frontend
@@ -458,9 +483,7 @@ Verificacion operativa rapida:
 
 Continuar con atributos de calidad sobre la base actual:
 
-- centralizar metricas con Prometheus
-- centralizar logs con Loki
-- visualizar observabilidad con Grafana
+- consolidar `S7` con dashboards, consultas y trazabilidad guiada
 - integrar seguridad con autenticacion y autorizacion
 - aplicar gestion del trafico en Gateway
 - habilitar integracion con frontend
@@ -473,7 +496,6 @@ Este proyecto no incluye aun:
 
 - Seguridad
 - Gestion del trafico en Gateway
-- Observabilidad y trazabilidad con herramientas
 - Integracion con frontend
 
 ---
@@ -518,15 +540,15 @@ git push origin --delete tarea/avance
 ### Crear tag
 
 ```bash
-git tag -a vs06-obs-r2 -m "Producto con Circuit Breaker y observabilidad basica manual documentada"
-git push origin vs06-obs-r2
+git tag -a vs07-obs-tools -m "Producto listo para observabilidad externa con Prometheus, Loki y Grafana"
+git push origin vs07-obs-tools
 ```
 
 ### Eliminar tag
 
 ```bash
-git tag -d vs06-obs-r2
-git push origin --delete vs06-obs-r2
+git tag -d vs07-obs-tools
+git push origin --delete vs07-obs-tools
 ```
 
 ---
