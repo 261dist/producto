@@ -20,6 +20,7 @@ Actualmente incluye:
 - Enrutamiento dinamico con `lb://producto`
 - Comunicacion con `catalogo` mediante OpenFeign
 - Resiliencia con Circuit Breaker sobre la consulta a `catalogo`
+- Seguridad local como `resource server` con validacion JWT
 
 ---
 
@@ -133,6 +134,7 @@ src/main/resources/db/migration/V1__create_productos_table.sql
 - `S1-S4` como microservicio registrable y enrutable
 - `S6` como consumidor de `catalogo` via Feign y como punto de aplicacion de Circuit Breaker
 - `S7` como fuente principal para observar trafico, fallos, fallback y trazabilidad end-to-end
+- `S8` como microservicio protegido con JWT y roles, listo para control de acceso distribuido
 
 Por eso `producto` suele ser el mejor punto de demostracion para:
 
@@ -168,6 +170,11 @@ Ejemplo de payload:
   "idCategoria": 1
 }
 ```
+
+Regla de acceso actual:
+
+- operaciones de lectura requieren usuario autenticado
+- operaciones de escritura (`POST`, `PUT`, `DELETE`) requieren `ROLE_ADMIN`
 
 Endpoint auxiliar para pruebas de gateway y balanceo:
 
@@ -260,6 +267,62 @@ http://localhost:9091/swagger-ui/index.html
 http://localhost:9091/actuator/health
 http://localhost:9091/api/v1/producto/instancia
 http://localhost:7091/api/v1/producto/instancia
+```
+
+### Prueba de seguridad en DEV con PowerShell
+
+1. Obtener JWT desde `auth-service`:
+
+```powershell
+$body = @{
+  username = "admin"
+  password = "admin123"
+} | ConvertTo-Json
+
+$response = Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:8041/auth/login" `
+  -ContentType "application/json" `
+  -Body $body
+
+$token = $response.accessToken
+```
+
+2. Probar lectura sin token:
+
+```powershell
+Invoke-WebRequest `
+  -Uri "http://localhost:9091/api/v1/productos"
+```
+
+Resultado esperado:
+
+- `401 Unauthorized`
+
+3. Probar lectura con token:
+
+```powershell
+Invoke-RestMethod `
+  -Method Get `
+  -Uri "http://localhost:9091/api/v1/productos" `
+  -Headers @{ Authorization = "Bearer $token" }
+```
+
+4. Probar escritura con `ROLE_ADMIN`:
+
+```powershell
+$productoBody = @{
+  nombre = "Producto Seguridad"
+  descripcion = "Prueba JWT"
+  idCategoria = 1
+} | ConvertTo-Json
+
+Invoke-RestMethod `
+  -Method Post `
+  -Uri "http://localhost:9091/api/v1/productos" `
+  -Headers @{ Authorization = "Bearer $token" } `
+  -ContentType "application/json" `
+  -Body $productoBody
 ```
 
 ---
@@ -385,6 +448,13 @@ La comunicacion entre microservicios esta operativa desde `producto` hacia `cata
 - `findDetalleById` arma una respuesta enriquecida con los datos de categoria
 - el cliente Feign resuelve el servicio por nombre usando Eureka: `@FeignClient(name = "catalogo")`
 
+En esta fase de seguridad:
+
+- `producto` valida JWT localmente como `resource server`
+- `catalogo` permanece sin seguridad propia
+- el acceso a `catalogo` se sigue restringiendo desde `gateway`
+- esto permite comparar proteccion en el borde vs proteccion en el microservicio
+
 Rutas de prueba:
 
 ```text
@@ -473,7 +543,7 @@ Verificacion operativa rapida:
 - [x] Feign
 - [x] Circuit Breaker + Observabilidad basica manual
 - [x] Observabilidad con herramientas
-- [ ] Seguridad
+- [x] Seguridad local en `producto` como resource server
 - [ ] Gestion del trafico (filtros, politicas y control de peticiones)
 - [ ] Integracion con frontend
 
@@ -484,7 +554,7 @@ Verificacion operativa rapida:
 Continuar con atributos de calidad sobre la base actual:
 
 - consolidar `S7` con dashboards, consultas y trazabilidad guiada
-- integrar seguridad con autenticacion y autorizacion
+- consolidar `S8` con validacion JWT local y comparacion frente a `catalogo`
 - aplicar gestion del trafico en Gateway
 - habilitar integracion con frontend
 
@@ -494,7 +564,6 @@ Continuar con atributos de calidad sobre la base actual:
 
 Este proyecto no incluye aun:
 
-- Seguridad
 - Gestion del trafico en Gateway
 - Integracion con frontend
 
@@ -540,15 +609,15 @@ git push origin --delete tarea/avance
 ### Crear tag
 
 ```bash
-git tag -a vs07-obs-tools -m "Producto listo para observabilidad externa con Prometheus, Loki y Grafana"
-git push origin vs07-obs-tools
+git tag -a vs08-auth -m "Producto protegido como resource server con JWT y roles"
+git push origin vs08-auth
 ```
 
 ### Eliminar tag
 
 ```bash
-git tag -d vs07-obs-tools
-git push origin --delete vs07-obs-tools
+git tag -d vs08-auth
+git push origin --delete vs08-auth
 ```
 
 ---
